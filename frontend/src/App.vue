@@ -62,7 +62,7 @@ import AppHeader from './components/AppHeader.vue'
 import CalendarGrid from './components/CalendarGrid.vue'
 import EventPopup from './components/EventPopup.vue'
 import SettingsPopup from './components/SettingsPopup.vue'
-import { getMonthDays, createEvent, updateEvent, deleteEvent, batchSaveEvents, importData, getSettings, saveSettings, saveEditorSize, setDayBackground, setWindowSize, setWindowAlwaysOnTop } from './api'
+import { getMonthDays, batchSaveEvents, importData, importExcelBase64, readFileAsBase64, getSettings, saveSettings, saveEditorSize, setDayBackground, setWindowSize, setWindowAlwaysOnTop } from './api'
 import { formatDate, isSameMonth } from './utils/date'
 import { applyAppearance } from './theme'
 import type { DayInfo, Settings } from './types'
@@ -244,11 +244,21 @@ function onEditorResize(width: number, height: number) {
 async function onImport() {
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = '.json,.txt'
+  input.accept = '.json,.txt,.xlsx,.xlsm'
   input.onchange = async () => {
     const file = input.files?.[0]
     if (!file) return
     try {
+      const name = file.name.toLowerCase()
+      if (name.endsWith('.xlsx') || name.endsWith('.xlsm')) {
+        if (file.size > 20 * 1024 * 1024) {
+          throw new Error('Excel 文件超过 20MB，请精简后再导入')
+        }
+        const count = await importExcelBase64(await readFileAsBase64(file))
+        await loadMonth()
+        showToast(`成功导入 ${count} 条重要日期`)
+        return
+      }
       const text = await file.text()
       await importData(text)
       await loadMonth()

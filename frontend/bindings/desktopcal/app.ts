@@ -117,6 +117,14 @@ export function ImportData(content: string): $CancellablePromise<void> {
     return $Call.ByID(413583092, content);
 }
 
+/**
+ * ImportExcelBase64 导入 Excel 中的重要日期。前端把文件读成 base64 传入，
+ * 避免二进制数据经 Wails 绑定传输时的编码问题。返回实际新增的条目数。
+ */
+export function ImportExcelBase64(data: string): $CancellablePromise<number> {
+    return $Call.ByID(2334711184, data);
+}
+
 export function MaximiseWindow(): $CancellablePromise<void> {
     return $Call.ByID(3970934910);
 }

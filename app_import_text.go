@@ -82,43 +82,13 @@ func parseTextEvents(text string) (map[string][]*model.Event, error) {
 	return events, nil
 }
 
-// importTextData 合并导入：按 (date, title) 去重，已存在的任务保留，
-// 但会把导入文本里的「已完成」状态 OR 合并到已有任务上（避免用户
-// 手动录入的未完成任务丢失文件里已勾选的完成标记）；仅插入新任务。
+// importTextData 合并导入桌面日历官方文本格式，去重与完成状态合并规则见 mergeImportedEvents。
 func (a *App) importTextData(text string) error {
 	events, err := parseTextEvents(text)
 	if err != nil {
 		return err
 	}
-	for date, dayEvents := range events {
-		existing, err := a.db.GetEventsByDate(date)
-		if err != nil {
-			return fmt.Errorf("查询 %s 的已有事件失败: %w", date, err)
-		}
-		existingByTitle := make(map[string]*model.Event, len(existing))
-		for _, e := range existing {
-			existingByTitle[e.Title] = e
-		}
-		var toInsert []*model.Event
-		dirty := false
-		for _, e := range dayEvents {
-			if old, ok := existingByTitle[e.Title]; ok {
-				if !old.Completed && e.Completed {
-					old.Completed = true
-					dirty = true
-				}
-				continue
-			}
-			toInsert = append(toInsert, e)
-		}
-		if len(toInsert) == 0 && !dirty {
-			continue
-		}
-		if err := a.db.BatchSaveEvents(date, append(existing, toInsert...)); err != nil {
-			return fmt.Errorf("导入 %s 的事件失败: %w", date, err)
-		}
-	}
-	return nil
+	return a.mergeImportedEvents(events)
 }
 
 // ImportData 自动识别导入格式：JSON 备份整体覆盖，桌面日历官方文本按日期覆盖。

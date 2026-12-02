@@ -1,0 +1,114 @@
+package importer
+
+import (
+	"testing"
+
+	"github.com/xuri/excelize/v2"
+)
+
+func newTestXlsx(t *testing.T, rows [][]string) []byte {
+	t.Helper()
+	f := excelize.NewFile()
+	sheet := f.GetSheetName(0)
+	for i, row := range rows {
+		for j, value := range row {
+			cell, err := excelize.CoordinatesToCellName(j+1, i+1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := f.SetCellValue(sheet, cell, value); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func TestParseExcelWithHeader(t *testing.T) {
+	data := newTestXlsx(t, [][]string{
+		{"日期", "事项名称", "备注", "颜色", "完成状态"},
+		{"2026-10-01", "结婚纪念日", "领证日子", "#FF0000", "是"},
+		{"2026/12/25", "圣诞节", "", "", "否"},
+		{"无效日期", "应被跳过", "", "", ""},
+	})
+	events, err := ParseExcel(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 2 {
+		t.Fatalf("期望 2 个日期，得到 %d", len(events))
+	}
+	first := events["2026-10-01"]
+	if len(first) != 1 {
+		t.Fatalf("期望 1 条纪念日，得到 %d", len(first))
+	}
+	e := first[0]
+	if e.Title != "结婚纪念日" || e.Description != "领证日子" || e.Color != "#FF0000" || !e.Completed {
+		t.Fatalf("表头映射错误：%+v", e)
+	}
+	second := events["2026-12-25"]
+	if len(second) != 1 || second[0].Color != DefaultImportantColor || second[0].Completed {
+		t.Fatalf("默认颜色/完成态错误：%+v", second)
+	}
+}
+
+func TestParseExcelWithoutHeader(t *testing.T) {
+	data := newTestXlsx(t, [][]string{
+		{"2026-10-01", "生日", "妈妈"},
+		{"2026-12-25", "圣诞节"},
+	})
+	events, err := ParseExcel(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := events["2026-10-01"]; len(got) != 1 || got[0].Description != "妈妈" {
+		t.Fatalf("默认列序解析错误：%+v", got)
+	}
+}
+
+func TestParseExcelHeaderBelowTitle(t *testing.T) {
+	data := newTestXlsx(t, [][]string{
+		{"重要日期清单", "", ""},
+		{"", "", ""},
+		{"日期", "名称"},
+		{"2026-10-01", "纪念日"},
+	})
+	events, err := ParseExcel(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := events["2026-10-01"]; len(got) != 1 || got[0].Title != "纪念日" {
+		t.Fatalf("非首行表头解析错误：%+v", got)
+	}
+}
+
+func TestParseExcelInvalid(t *testing.T) {
+	if _, err := ParseExcel([]byte("这不是 Excel 文件")); err == nil {
+		t.Fatal("期望非 Excel 内容报错")
+	}
+	if _, err := ParseExcel(nil); err == nil {
+		t.Fatal("期望空内容报错")
+	}
+	data := newTestXlsx(t, [][]string{{"日期", "名称"}, {"无有效日期", ""}})
+	if _, err := ParseExcel(data); err == nil {
+		t.Fatal("期望无有效行报错")
+	}
+}
+
+func TestMaxExcelRows(t *testing.T) {
+	rows := [][]string{{"日期", "名称"}}
+	for i := 0; i < MaxExcelRows+10; i++ {
+		rows = append(rows, []string{"2026-10-01", "事项"})
+	}
+	events, err := ParseExcel(newTestXlsx(t, rows))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(events["2026-10-01"]); got != MaxExcelRows {
+		t.Fatalf("期望截断到 %d 行，得到 %d", MaxExcelRows, got)
+	}
+}

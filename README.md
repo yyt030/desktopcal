@@ -2,7 +2,7 @@
 
 将月历直接嵌入桌面的跨平台日历应用，支持农历、节气、事件记录、数据导入导出。
 
-- 后端：Go 1.25 + Wails v3 + SQLite (纯 Go 驱动 `modernc.org/sqlite`)
+- 后端：Go 1.27 + Wails v3 + SQLite (纯 Go 驱动 `modernc.org/sqlite`)
 - 前端：Vue 3 (Composition API) + TypeScript + Vite
 - 平台：macOS / Windows（帧无边框窗口 + 系统托盘 + 全局快捷键）
 
@@ -12,7 +12,7 @@
 - 农历、节气显示（1900–2100 数据）
 - 双击日期直接记录任务，支持完成态、排序、背景色
 - 系统托盘 + 全局快捷键 (`Cmd/Ctrl+Shift+C`) 显隐窗口
-- JSON 备份 与 桌面日历官方文本格式 导入导出
+- JSON 备份、桌面日历官方文本格式与 Excel 重要日期的导入导出
 - 多主题、透明度、字号可调，开机自启动、关闭到托盘
 
 完整功能清单见 [docs/product-features.md](docs/product-features.md)。
@@ -21,7 +21,7 @@
 
 ### 环境准备
 
-- Go ≥ 1.25（本工程使用 GVM 的 `$(HOME)/.gvm/gos/go1.25.14`）
+- Go ≥ 1.27（本工程使用 GVM 的 `$(HOME)/.gvm/gos/go1.27.4`）
 - Node.js ≥ 20，npm
 - Wails CLI v3：`wails3`（本工程**不使用** v2）
 - macOS 构建需 Xcode 命令行工具（cgo + Objective-C）
@@ -76,6 +76,7 @@ make bindings
 ├── app_window.go              # 窗口控制
 ├── internal/
 │   ├── db/                    # SQLite 访问层（按 db_*.go 分文件）
+│   ├── importer/              # Excel 重要日期解析与日期格式兼容
 │   ├── lunar/                 # 农历/节气计算 + 数据表
 │   └── model/                 # 共享数据模型
 ├── frontend/

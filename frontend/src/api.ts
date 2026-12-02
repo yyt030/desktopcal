@@ -53,6 +53,29 @@ export async function importData(data: string): Promise<void> {
   return App.ImportData(data)
 }
 
+/** 导入 Excel 中的重要日期，返回实际新增条数。 */
+export async function importExcelBase64(data: string): Promise<number> {
+  return App.ImportExcelBase64(data)
+}
+
+/** 把 File 读成裸 base64（去掉 data URL 前缀），供 Excel 导入绑定使用。 */
+export function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = reader.result
+      if (typeof result !== 'string') {
+        reject(new Error('读取文件失败'))
+        return
+      }
+      const comma = result.indexOf(',')
+      resolve(comma >= 0 ? result.slice(comma + 1) : result)
+    }
+    reader.onerror = () => reject(reader.error ?? new Error('读取文件失败'))
+    reader.readAsDataURL(file)
+  })
+}
+
 export async function pickDirectory(): Promise<string> {
   return App.PickDirectory()
 }
