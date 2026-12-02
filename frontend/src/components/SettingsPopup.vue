@@ -372,7 +372,6 @@ const dbPath = ref('')
 const platform = ref('')
 const isCapturing = ref(false)
 const exportRange = ref<'month' | 'half'>('month')
-const exportMessage = ref<{ type: 'success' | 'error'; text: string } | null>(null)
 
 const exportHint = computed(() => {
   const now = new Date()

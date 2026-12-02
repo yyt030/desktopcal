@@ -12,7 +12,7 @@
       <DayCell
         v-for="(day, i) in days"
         :key="i"
-        :ref="setDayCellRef"
+        :ref="(el) => setDayCellRef(el, i)"
         :day="day"
         :selected="day.solarDate === selectedDate"
         :show-lunar="showLunar"

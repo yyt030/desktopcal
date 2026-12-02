@@ -114,6 +114,7 @@ const currentSettings = ref<Settings>({
   layoutMode: 'loose',
   hotkey: 'cmd+shift+c',
   closeToTray: true,
+  autoStart: false,
   exportPath: '',
   editorWidth: 420,
   editorHeight: 400,
