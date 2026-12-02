@@ -6,7 +6,7 @@
 
 ## 技术栈
 
-- **后端**: Go 1.25.14, Wails v3 (`github.com/wailsapp/wails/v3`), SQLite (modernc.org/sqlite，纯 Go)
+- **后端**: Go 1.27.4, Wails v3 (`github.com/wailsapp/wails/v3`), SQLite (modernc.org/sqlite，纯 Go)
 - **前端**: Vue 3 (Composition API), TypeScript, Pinia, Vite
 - **构建**: Makefile (后端), npm + Vite (前端)
 
@@ -127,7 +127,7 @@ make bindings
   `CGO_CFLAGS` 与 `CGO_LDFLAGS` 必须带相同的最低版本  
   （`-mmacosx-version-min=12.0`，见 Makefile 的 `MACOS_MIN`），否则会刷屏  
   `built for newer macOS version (12.0) than being linked (10.13)` 链接警告
-- Go 使用自定义 GOROOT：`$(HOME)/.gvm/gos/go1.25.14`
+- Go 使用自定义 GOROOT：`$(HOME)/.gvm/gos/go1.27.4`
 - 设置项集中在 `app_settings.go` 的 `settingsSpec` 声明（键名 + 编解码）：  
   新增设置项时同步更新 `internal/model/model.go` 的 `DefaultSettings()`、执行  
   `make bindings` 重新生成绑定，以及 `App.vue` 的初始值
@@ -138,7 +138,7 @@ make bindings
   重新生成绑定
 - `frontend/bindings/` 由 `wails3 generate bindings -ts ./...` 生成。**必须带 `-ts`**，  
   否则默认输出带 JSDoc 的 `.js`（`@ts-check`）而非 `.ts`
-- 本机 Wails CLI 在 `$(HOME)/.gvm/pkgsets/go1.25.14/global/bin/`：`wails3` 是 v3  
+- 本机 Wails CLI 在 `$(HOME)/.gvm/pkgsets/go1.27.4/global/bin/`：`wails3` 是 v3  
   （v3.0.0-beta.27），`wails` 是 v2（v2.16.0），**本工程只能用 `wails3`**
 - 改动 `internal/model` 或新增/删除绑定方法后，必须重新生成绑定，否则  
   `frontend/bindings/` 的类型会落后于后端（历史上就漏过 `Settings.layoutMode`  
