@@ -2,13 +2,13 @@
 
 ## 产品简介
 
-桌面日历（DesktopCal）是一款基于 Wails v3 的桌面日历应用，将日历直接嵌入桌面。支持农历、节气显示，双击日期格子快速记录事项，提供多主题、窗口置顶、全局快捷键、系统托盘、数据导入导出等功能。
+桌面日历（DesktopCal）是一款基于 MyGo 原生 UI 的桌面日历应用，将日历直接嵌入桌面。支持农历、节气显示，双击日期格子快速记录事项，提供多主题、窗口置顶、全局快捷键、系统托盘、数据导入导出等功能。
 
 ### 技术栈
 
-- **后端**：Go 1.27 + Wails v3 + SQLite
-- **前端**：Vue 3 (Composition API) + TypeScript + Pinia + Vite
-- **构建**：Makefile（后端）+ npm（前端）
+- **应用**：Go 1.27 + MyGo v0.11 原生 UI（纯 Go、无 cgo）+ SQLite
+- **界面**：MyGo `ui` 包声明式绘制，无 HTML/JS/前端构建
+- **构建**：Makefile + `go tool mygo`
 
 ---
 
@@ -194,15 +194,15 @@
 
 | 设置项 | 生效方式 |
 |--------|---------|
-| 窗口宽度/高度 | 前端调用 `setWindowSize` 调整窗口 |
-| 窗口置顶 | 前端调用 `setWindowAlwaysOnTop` 设置 |
-| 透明度/主题/字号 | 前端调用 `applyAppearance` 应用样式 |
+| 窗口宽度/高度 | 保存后下次启动按新尺寸创建窗口 |
+| 窗口置顶 | 通过 `win.SetAlwaysOnTop` 即时设置 |
+| 透明度/主题/字号 | UI 读取 `SettingsView` 即时重绘 |
 | 每周第一天 | 后端从数据库读取，刷新日历网格 |
 | 显示农历/节气 | 后端从数据库读取，刷新日历显示 |
 | 布局模式 | 后端从数据库读取，刷新日历布局 |
 | 全局快捷键 | 后端重新注册快捷键 |
 | 关闭到托盘 | 后端窗口关闭钩子从数据库读取最新值 |
-| 开机自启动 | 后端调用 `setAutoStart` 注册/注销启动项 |
+| 开机自启动 | 调用 `mygo.App.SetOpenAtLogin` 跨平台注册/注销启动项 |
 | 导出路径 | 导出时从数据库读取 |
 | 编辑器尺寸 | 打开编辑器时从数据库读取 |
 
@@ -255,12 +255,11 @@
 
 ### 6.1 桌面应用
 
-- 基于 Wails v3 框架
+- 基于 MyGo 原生 UI 框架，纯 Go 绘制、无 WebView
 - 无边框窗口，自绘标题栏（含最小化/最大化/关闭按钮）
 - 窗口默认置顶
 - 最小宽度 900px，最小高度 600px
 - 默认尺寸 1100×750px
-- 标题栏可拖动窗口：macOS 走 Wails 运行时拖拽，Windows 走 WebView2 原生非客户区（旧版运行时自动回退 JS 拖动）
 - 关闭按钮行为由"关闭时最小化到托盘"设置决定
 
 ### 6.2 背景样式
@@ -334,15 +333,16 @@
 - 内部包放在 `internal/` 下
 - 数据模型集中在 `internal/model/model.go`
 
-### 8.2 前端
+### 8.2 原生 UI
 
-- Vue 3 Composition API + `<script setup>` 语法
-- TypeScript strict 模式，不使用 `any`
-- 组件 PascalCase 命名
-- `frontend/bindings/` 目录由 Wails 自动生成（`wails3 generate bindings -ts`），不手动编辑
+- 视图函数 `func(c *ui.Context)`，UI 状态存放在 `App` 结构体
+- 控件用查询式事件处理：`btn.Clicked()` / `cell.DoubleClicked()` / `c.Shortcut(...)`
+- `ui.Element` 仅当前帧有效，跨帧状态用 `App` 字段或 `ui.Handle`
+- 异步改状态须用 `mygo.RunOnMain` 切回主线程并调用 `markDirty()` 重绘
+- UI 按职责分文件：`ui.go` / `ui_editor.go` / `ui_settings*.go` / `ui_import.go`
 
 ### 8.3 通用
 
-- 缩进：Go 用 Tab，前端用 2 空格
+- 缩进：Go 用 Tab
 - 编码 UTF-8，换行符 LF
 - 提交信息使用中文
