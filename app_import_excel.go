@@ -7,8 +7,8 @@ import (
 	"desktopcal/internal/importer"
 )
 
-// ImportExcelBase64 导入 Excel 中的重要日期。前端把文件读成 base64 传入，
-// 避免二进制数据经 Wails 绑定传输时的编码问题。返回实际新增的条目数。
+// ImportExcelBase64 导入 Excel 中的重要日期。调用方把文件读成 base64 传入，
+// 便于统一走字符串接口。返回实际新增的条目数。
 func (a *App) ImportExcelBase64(data string) (int, error) {
 	if data == "" {
 		return 0, fmt.Errorf("Excel 文件内容为空")

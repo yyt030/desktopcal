@@ -29,7 +29,7 @@ func (a *App) GetMonthDays(year, month int) ([]*model.DayInfo, error) {
 	case layoutMode == model.LayoutLoose:
 		// 宽松模式：每月单独一页，月份居中显示（上下留空）
 		// 计算月份占用的周数，然后居中
-		monthWeeks := weekAlignedGrid(offset + monthDays) / 7
+		monthWeeks := weekAlignedGrid(offset+monthDays) / 7
 		// 至少显示 5 周，如果月份占用少于 5 周则居中显示
 		if monthWeeks < 5 {
 			// 计算需要在前补充的空周数，让月份居中

@@ -4,55 +4,65 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/egoist/mygo"
 )
 
-// Window controls exposed to the frontend as bound service methods.
+// 窗口控制：MyGo 原生 UI 直接调用，保留原方法名以维持业务语义。
+
+func (a *App) window() *mygo.Window {
+	if a.mainWindow == nil {
+		return nil
+	}
+	win, _ := a.mainWindow.(*mygo.Window)
+	return win
+}
 
 func (a *App) HideWindow() {
-	if a.mainWin != nil {
-		a.mainWin.Hide()
+	if w := a.window(); w != nil {
+		w.Hide()
 	}
 }
 
 func (a *App) ShowWindow() {
-	if a.mainWin != nil {
-		a.mainWin.Show()
+	if w := a.window(); w != nil {
+		w.Show()
+		w.Focus()
 	}
 }
 
 func (a *App) QuitApp() {
-	if a.app != nil {
-		a.app.Quit()
-	}
+	a.trayQuitting = true
+	mygo.App.Quit()
 }
 
 func (a *App) SetWindowSize(width, height int) {
-	if a.mainWin != nil {
-		a.mainWin.SetSize(width, height)
+	if w := a.window(); w != nil {
+		w.SetSize(width, height)
 	}
 }
 
 func (a *App) SetWindowAlwaysOnTop(onTop bool) {
-	if a.mainWin != nil {
-		a.mainWin.SetAlwaysOnTop(onTop)
+	if w := a.window(); w != nil {
+		w.SetAlwaysOnTop(onTop)
 	}
 }
 
 func (a *App) MinimiseWindow() {
-	if a.mainWin != nil {
-		a.mainWin.Minimise()
+	if w := a.window(); w != nil {
+		w.Minimize()
 	}
 }
 
 func (a *App) MaximiseWindow() {
-	if a.mainWin != nil {
-		a.mainWin.ToggleMaximise()
+	if w := a.window(); w != nil {
+		w.ToggleMaximize()
 	}
 }
 
 func (a *App) CloseWindow() {
-	if a.mainWin != nil {
-		a.mainWin.Close()
+	if w := a.window(); w != nil {
+		w.Close()
 	}
 }
 
@@ -67,33 +77,25 @@ func (a *App) GetDatabasePath() string {
 	return ""
 }
 
-// SaveWindowSize 保存窗口尺寸到设置，供下次启动使用。
-// 使用防抖避免拖拽调整时频繁写数据库：500ms 内多次调用只执行最后一次。
+// saveWindowSize 防抖保存窗口尺寸，避免拖拽调整时频繁写库。
 var (
 	saveSizeTimer *time.Timer
 	saveSizeMutex sync.Mutex
 )
 
-func (a *App) SaveWindowSize(width, height int) {
+func (a *App) saveWindowSize(width, height int) {
 	saveSizeMutex.Lock()
 	defer saveSizeMutex.Unlock()
-
 	if saveSizeTimer != nil {
 		saveSizeTimer.Stop()
 	}
-
 	saveSizeTimer = time.AfterFunc(500*time.Millisecond, func() {
 		if a.db == nil {
 			return
 		}
-		settings := map[string]string{
-			"width":  intToStr(width),
-			"height": intToStr(height),
-		}
-		a.db.SetSettings(settings)
+		_ = a.db.SetSettings(map[string]string{
+			"width":  fmt.Sprintf("%d", width),
+			"height": fmt.Sprintf("%d", height),
+		})
 	})
-}
-
-func intToStr(n int) string {
-	return fmt.Sprintf("%d", n)
 }

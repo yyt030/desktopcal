@@ -2,81 +2,16 @@ package main
 
 import (
 	"fmt"
-	"strconv"
 
 	"desktopcal/internal/model"
+
+	"github.com/egoist/mygo"
 )
 
 // calendarSettingKeys 是渲染月视图所需的最小设置集合。
 var calendarSettingKeys = []string{"layout_mode", "first_day_of_week"}
 
-// settingCodec 描述一个设置项在 SQLite 字符串值与 model.Settings 字段之间的转换。
-// 新增设置项时只需在 settingsSpec 中追加一行，读写两侧会自动同步。
-type settingCodec interface {
-	key() string
-	encode(dst *model.Settings) string
-	decode(dst *model.Settings, raw string)
-}
-
-type fieldCodec[T any] struct {
-	name   string
-	field  func(*model.Settings) *T
-	format func(T) string
-	parse  func(raw string, fallback T) T
-}
-
-func (c fieldCodec[T]) key() string { return c.name }
-
-func (c fieldCodec[T]) encode(dst *model.Settings) string {
-	return c.format(*c.field(dst))
-}
-
-// decode 在值缺失或非法时保留字段当前的默认值。
-func (c fieldCodec[T]) decode(dst *model.Settings, raw string) {
-	*c.field(dst) = c.parse(raw, *c.field(dst))
-}
-
-func intSetting(name string, field func(*model.Settings) *int) settingCodec {
-	return fieldCodec[int]{
-		name:   name,
-		field:  field,
-		format: strconv.Itoa,
-		parse: func(raw string, fallback int) int {
-			if v, err := strconv.Atoi(raw); err == nil {
-				return v
-			}
-			return fallback
-		},
-	}
-}
-
-func boolSetting(name string, field func(*model.Settings) *bool) settingCodec {
-	return fieldCodec[bool]{
-		name:   name,
-		field:  field,
-		format: strconv.FormatBool,
-		parse: func(raw string, fallback bool) bool {
-			if v, err := strconv.ParseBool(raw); err == nil {
-				return v
-			}
-			return fallback
-		},
-	}
-}
-
-func stringSetting(name string, field func(*model.Settings) *string) settingCodec {
-	return fieldCodec[string]{
-		name:   name,
-		field:  field,
-		format: func(v string) string { return v },
-		parse: func(raw string, fallback string) string {
-			if raw == "" {
-				return fallback
-			}
-			return raw
-		},
-	}
-}
+// calendarSettingKeys 是渲染月视图所需的最小设置集合。
 
 // settingsSpec 是所有可持久化设置项的唯一声明，读写共用。
 var settingsSpec = []settingCodec{
@@ -128,14 +63,16 @@ func (a *App) SaveSettings(s *model.Settings) error {
 		return err
 	}
 	if old.Hotkey != s.Hotkey {
-		unregisterGlobalHotkey()
-		if hk := ParseHotkey(s.Hotkey); hk != nil {
-			registerGlobalHotkey(hk)
-		}
+		re_registerGlobalHotkey(s.Hotkey)
 	}
 	if old.AutoStart != s.AutoStart {
-		setAutoStart(s.AutoStart)
+		if err := mygo.App.SetOpenAtLogin(s.AutoStart); err != nil {
+			return fmt.Errorf("设置开机自启动失败: %w", err)
+		}
 	}
+	// 通知 UI 重新应用设置（字体、主题、透明度、置顶等）。
+	a.reloadSettings()
+	a.markDirty()
 	return nil
 }
 
@@ -166,13 +103,14 @@ func (a *App) ResetSettings() (*model.Settings, error) {
 	}
 	def := model.DefaultSettings()
 	if old.Hotkey != def.Hotkey {
-		unregisterGlobalHotkey()
-		if hk := ParseHotkey(def.Hotkey); hk != nil {
-			registerGlobalHotkey(hk)
-		}
+		re_registerGlobalHotkey(def.Hotkey)
 	}
 	if old.AutoStart != def.AutoStart {
-		setAutoStart(def.AutoStart)
+		if err := mygo.App.SetOpenAtLogin(def.AutoStart); err != nil {
+			return nil, fmt.Errorf("重置开机自启动失败: %w", err)
+		}
 	}
+	a.reloadSettings()
+	a.markDirty()
 	return def, nil
 }

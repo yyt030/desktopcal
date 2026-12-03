@@ -6,11 +6,11 @@ import (
 
 // Hotkey 表示一个全局快捷键配置。
 type Hotkey struct {
-	Key        string // 主键，如 "c"
-	Cmd        bool   // macOS: Cmd 键
-	Ctrl       bool   // Ctrl 键
-	Alt        bool   // Alt/Option 键
-	Shift      bool   // Shift 键
+	Key   string // 主键，如 "c"
+	Cmd   bool   // macOS: Cmd 键
+	Ctrl  bool   // Ctrl 键
+	Alt   bool   // Alt/Option 键
+	Shift bool   // Shift 键
 }
 
 // ParseHotkey 解析快捷键字符串，格式为 "mod1+mod2+key"。

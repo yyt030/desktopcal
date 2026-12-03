@@ -1,42 +1,61 @@
 package main
 
 import (
+	"runtime"
+	"time"
+
 	"desktopcal/internal/db"
 	"desktopcal/internal/lunar"
-	"runtime"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/egoist/mygo/ui"
 )
 
 // appInstance 全局引用，供快捷键回调等外部函数访问。
 var appInstance *App
 
-// App 是暴露给前端的绑定服务，聚合数据库、农历计算与窗口控制能力。
+// App 聚合数据库、农历计算与 UI 状态，是全局唯一的应用状态对象。
+// MyGo 原生 UI 直接调用其方法，无需绑定层。
 type App struct {
-	app     *application.App
-	mainWin application.Window
-	db      *db.DB
-	lcal    *lunar.Calendar
+	db   *db.DB
+	lcal *lunar.Calendar
+
+	// UI 状态
+	settings      *SettingsView // 当前设置（含未保存的编辑副本）
+	year          int
+	month         int
+	days          []*DayView    // 当前月的日期格子视图
+	screen        string        // 当前界面：calendar / settings
+	settingsPage  int           // 设置面板当前页
+	exportRange   int           // 导出范围：0=当月 1=半年
+	editingDate   string        // 正在编辑的日期
+	selectedDate  string        // 当前选中的日期
+	editorOpen    bool          // 事件编辑器是否打开
+	editorLines   []*editorLine // 事件编辑器行
+	editorBgColor string        // 编辑器当前背景色
+	editorDirty   bool
+	toast         string
+	trayQuitting  bool // 区分用户主动退出与关闭到托盘
+
+	// 运行时引用
+	mainWindow any         // *mygo.Window，避免 app.go 依赖 mygo 包
+	uiCtx      *ui.Context // 当前视图上下文，用于异步重绘
 }
 
 func NewApp(database *db.DB) *App {
 	a := &App{
-		db:   database,
-		lcal: lunar.NewCalendar(),
+		db:     database,
+		lcal:   lunar.NewCalendar(),
+		screen: "calendar",
 	}
 	appInstance = a
+	a.reloadSettings()
+	now := time.Now()
+	a.year, a.month = now.Year(), int(now.Month())
+	a.loadDays()
 	return a
 }
 
-// setRuntimeRefs is called from main once the Wails app and main window exist,
-// giving the bound service access to window controls. Unexported so it is not
-// generated as a frontend-bound method.
-func (a *App) setRuntimeRefs(app *application.App, win application.Window) {
-	a.app = app
-	a.mainWin = win
-}
-
-// GetPlatform 返回当前运行平台（darwin/windows/linux），供前端判断功能可用性。
+// GetPlatform 返回当前运行平台（darwin/windows/linux）。
 func (a *App) GetPlatform() string {
 	return runtime.GOOS
 }

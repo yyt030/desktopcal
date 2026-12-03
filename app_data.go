@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"desktopcal/internal/model"
-	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/egoist/mygo"
 )
 
 // exportData 是导入导出使用的 JSON 结构，字段与导出文件格式一一对应。
@@ -94,7 +95,6 @@ func (a *App) ExportDataToFile(year, month int) error {
 	}
 
 	savePath := filepath.Join(exportDir, defaultFilename)
-
 	jsonData, err := a.ExportData(year, month)
 	if err != nil {
 		return err
@@ -136,21 +136,15 @@ func (a *App) ExportDataRangeToFile(startYear, startMonth, endYear, endMonth int
 }
 
 func (a *App) PickDirectory() (string, error) {
-	if a.app == nil || a.app.Dialog == nil {
-		return "", fmt.Errorf("对话框不可用")
-	}
-
-	dialog := a.app.Dialog.OpenFile()
-	dialog.SetMessage("选择导出目录")
-	dialog.SetOptions(&application.OpenFileDialogOptions{
-		CanChooseDirectories: true,
-		CanChooseFiles:       false,
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Title:     "选择导出目录",
+		Directory: true,
 	})
-
-	dir, err := dialog.PromptForSingleSelection()
 	if err != nil {
 		return "", fmt.Errorf("打开目录选择对话框失败: %w", err)
 	}
-
-	return dir, nil
+	if len(paths) == 0 || paths[0] == "" {
+		return "", nil // 用户取消
+	}
+	return paths[0], nil
 }
