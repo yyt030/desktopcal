@@ -18,6 +18,7 @@ type SettingsView struct {
 	FirstDayOfWeek     int
 	ShowLunar          bool
 	ShowSolarTerm      bool
+	ShowImportant      bool
 	LayoutMode         string
 	Hotkey             string
 	CloseToTray        bool
@@ -34,7 +35,7 @@ func settingsToView(s *model.Settings) *SettingsView {
 		AlwaysTop: s.AlwaysTop, FontSize: s.FontSize, FontFamily: s.FontFamily,
 		CalendarFontSize: s.CalendarFontSize, CalendarFontFamily: s.CalendarFontFamily,
 		FirstDayOfWeek: s.FirstDayOfWeek, ShowLunar: s.ShowLunar, ShowSolarTerm: s.ShowSolarTerm,
-		LayoutMode: s.LayoutMode, Hotkey: s.Hotkey, CloseToTray: s.CloseToTray,
+		ShowImportant: s.ShowImportant, LayoutMode: s.LayoutMode, Hotkey: s.Hotkey, CloseToTray: s.CloseToTray,
 		AutoStart: s.AutoStart, ExportPath: s.ExportPath,
 		EditorWidth: s.EditorWidth, EditorHeight: s.EditorHeight,
 	}
@@ -51,12 +52,14 @@ type DayView struct {
 	SolarTerm string
 	BgColor   string
 	Events    []*model.Event
+	Important []*model.Event // 重要日子：在农历后单独标记
 }
 
 // editorLine 是事件编辑器中的一行。
 type editorLine struct {
 	Text      string
 	Completed bool
+	Important bool
 }
 
 // GetDefaultHotkey 返回平台默认快捷键。

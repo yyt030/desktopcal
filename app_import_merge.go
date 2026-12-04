@@ -7,7 +7,7 @@ import (
 )
 
 // mergeImportedEvents 合并导入：按 (日期, 标题) 去重，已有事件保留，
-// 仅把导入数据中的完成状态 OR 合并到已有事件，并插入尚不存在的新事件。
+// 把导入数据中的完成状态与重要标记 OR 合并到已有事件，并插入尚不存在的新事件。
 func (a *App) mergeImportedEvents(events map[string][]*model.Event) error {
 	for date, dayEvents := range events {
 		existing, err := a.db.GetEventsByDate(date)
@@ -24,6 +24,10 @@ func (a *App) mergeImportedEvents(events map[string][]*model.Event) error {
 			if old, ok := existingByTitle[e.Title]; ok {
 				if !old.Completed && e.Completed {
 					old.Completed = true
+					dirty = true
+				}
+				if !old.Important && e.Important {
+					old.Important = true
 					dirty = true
 				}
 				continue

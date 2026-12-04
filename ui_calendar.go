@@ -64,6 +64,8 @@ func (a *App) renderDayCell(c *ui.Context, t ThemeColors, day *DayView) {
 			if day.LunarText != "" {
 				ui.Text(c, day.LunarText).FontSize(11).TextColor(t.TextMuted)
 			}
+			// 重要日子：紧跟农历后用彩色小标签标记。
+			a.renderImportantTag(c, t, day)
 		})
 		// 事件列表（最多显示若干条）
 		maxShow := 4
@@ -97,6 +99,24 @@ func (a *App) renderEventLine(c *ui.Context, t ThemeColors, ev *model.Event) {
 			txt.Strikethrough().TextColor(t.TextMuted)
 		}
 	})
+}
+
+// renderImportantTag 在农历后面渲染重要日子的彩色小标签。
+// 只显示首条标题（避免格子溢出），多条时追加 +N；颜色取事件自身颜色。
+func (a *App) renderImportantTag(c *ui.Context, t ThemeColors, day *DayView) {
+	if !a.settings.ShowImportant || len(day.Important) == 0 {
+		return
+	}
+	first := day.Important[0]
+	color := t.Weekend
+	if first.Color != "" {
+		color = ui.Hex(first.Color)
+	}
+	label := "✦ " + first.Title
+	if len(day.Important) > 1 {
+		label += fmt.Sprintf(" +%d", len(day.Important)-1)
+	}
+	ui.Text(c, label).FontSize(10).TextColor(color).MaxWidth(96).ClipX()
 }
 
 // renderToast 底部提示，3 秒后自动消失。

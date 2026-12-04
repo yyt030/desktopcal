@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 
+	"desktopcal/internal/importer"
 	"desktopcal/internal/model"
 
 	"github.com/egoist/mygo/ui"
@@ -17,7 +18,7 @@ func (a *App) openEditor(date string) {
 	}
 	lines := make([]*editorLine, 0, len(events)+1)
 	for _, ev := range events {
-		lines = append(lines, &editorLine{Text: ev.Title, Completed: ev.Completed})
+		lines = append(lines, &editorLine{Text: ev.Title, Completed: ev.Completed, Important: ev.Important})
 	}
 	lines = append(lines, &editorLine{}) // 末尾追加空行
 	a.editorLines = lines
@@ -45,11 +46,16 @@ func (a *App) saveEditor() {
 		if title == "" {
 			continue
 		}
+		color := eventDefaultColor
+		if line.Important {
+			color = importer.DefaultImportantColor
+		}
 		events = append(events, &model.Event{
 			Title:     title,
 			Date:      date,
-			Color:     eventDefaultColor,
+			Color:     color,
 			Completed: line.Completed,
+			Important: line.Important,
 		})
 	}
 	if err := a.BatchSaveEvents(date, events); err != nil {
@@ -83,6 +89,11 @@ func (a *App) renderEditor(c *ui.Context, t ThemeColors) {
 				row.Children(func() {
 					if ui.Button(c, boolMark(line.Completed)).Clicked() {
 						line.Completed = !line.Completed
+						a.editorDirty = true
+					}
+					// 重要日子切换：星标。
+					if ui.Button(c, importantMark(line.Important)).Clicked() {
+						line.Important = !line.Important
 						a.editorDirty = true
 					}
 					if ui.TextInput(c, &line.Text).Grow(1).Submitted() {

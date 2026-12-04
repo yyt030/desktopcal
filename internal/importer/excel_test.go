@@ -50,9 +50,15 @@ func TestParseExcelWithHeader(t *testing.T) {
 	if e.Title != "结婚纪念日" || e.Description != "领证日子" || e.Color != "#FF0000" || !e.Completed {
 		t.Fatalf("表头映射错误：%+v", e)
 	}
+	if !e.Important {
+		t.Fatal("Excel 导入的事件应标记为重要日子")
+	}
 	second := events["2026-12-25"]
 	if len(second) != 1 || second[0].Color != DefaultImportantColor || second[0].Completed {
 		t.Fatalf("默认颜色/完成态错误：%+v", second)
+	}
+	if !second[0].Important {
+		t.Fatal("Excel 导入的事件应标记为重要日子")
 	}
 }
 

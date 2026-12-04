@@ -16,9 +16,7 @@ func (d *DB) ImportEvents(events []*model.Event) error {
 		return err
 	}
 
-	stmt, err := tx.Prepare(
-		`INSERT INTO events (id, title, description, date, start_time, end_time, color, completed, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+	stmt, err := tx.Prepare(insertEventSQL)
 	if err != nil {
 		return err
 	}
@@ -26,7 +24,8 @@ func (d *DB) ImportEvents(events []*model.Event) error {
 
 	for _, e := range events {
 		_, err := stmt.Exec(e.ID, e.Title, e.Description, e.Date,
-			e.StartTime, e.EndTime, e.Color, boolToInt(e.Completed), e.CreatedAt, e.UpdatedAt)
+			e.StartTime, e.EndTime, e.Color, boolToInt(e.Completed), boolToInt(e.Important),
+			e.CreatedAt, e.UpdatedAt)
 		if err != nil {
 			return err
 		}

@@ -12,7 +12,7 @@
 - 农历、节气显示（1900–2100 数据）
 - 双击日期直接记录事件，支持完成态、排序、背景色
 - 系统托盘 + 全局快捷键 (`Cmd/Ctrl+Shift+C`) 显隐窗口
-- JSON 备份、桌面日历官方文本格式与 Excel 重要日期的导入导出
+- JSON 备份、桌面日历官方文本格式与 Excel 重要日子的导入导出（Excel 行自动标记为重要日子，农历后以彩色小标签显示）
 - 多主题、透明度、字号可调，开机自启动、关闭到托盘
 
 完整功能清单见 [docs/product-features.md](docs/product-features.md)。
@@ -78,7 +78,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o desktopcal.exe .
 ├── hotkey.go                     # 快捷键字符串解析
 ├── internal/
 │   ├── db/                       # SQLite 访问层（按 db_*.go 分文件）
-│   ├── importer/                 # Excel 重要日期解析与日期格式兼容
+│   ├── importer/                 # Excel 重要日子解析与日期格式兼容
 │   ├── lunar/                    # 农历/节气计算 + 数据表
 │   └── model/                    # 共享数据模型
 ├── resources/

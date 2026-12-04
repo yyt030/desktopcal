@@ -9,7 +9,7 @@ func settingsViewToModel(v *SettingsView) *model.Settings {
 		AlwaysTop: v.AlwaysTop, FontSize: v.FontSize, FontFamily: v.FontFamily,
 		CalendarFontSize: v.CalendarFontSize, CalendarFontFamily: v.CalendarFontFamily,
 		FirstDayOfWeek: v.FirstDayOfWeek, ShowLunar: v.ShowLunar, ShowSolarTerm: v.ShowSolarTerm,
-		LayoutMode: v.LayoutMode, Hotkey: v.Hotkey, CloseToTray: v.CloseToTray,
+		ShowImportant: v.ShowImportant, LayoutMode: v.LayoutMode, Hotkey: v.Hotkey, CloseToTray: v.CloseToTray,
 		AutoStart: v.AutoStart, ExportPath: v.ExportPath,
 		EditorWidth: v.EditorWidth, EditorHeight: v.EditorHeight,
 	}

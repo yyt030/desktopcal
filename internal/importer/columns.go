@@ -84,6 +84,7 @@ func parseRow(row []string, cols columnMap) (*model.Event, bool) {
 		Date:        date,
 		Color:       color,
 		Completed:   isCompleted(cellAt(row, cols.completed)),
+		Important:   true, // Excel 导入的自定义日期一律视为重要日子
 	}, true
 }
 

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"desktopcal/internal/db"
+	"desktopcal/internal/model"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -95,5 +96,46 @@ func TestEditorView(t *testing.T) {
 	}
 	if !tt.HasText("保存") {
 		t.Error("编辑器缺少保存按钮")
+	}
+}
+
+// TestImportantDayFiltering 验证重要日子被收集到 DayView.Important。
+func TestImportantDayFiltering(t *testing.T) {
+	app := newTestApp(t)
+	date := "2026-12-25"
+	if _, err := app.db.CreateEvent(&model.Event{Title: "结婚纪念日", Date: date, Important: true, Color: "#E74C3C"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.db.CreateEvent(&model.Event{Title: "普通待办", Date: date}); err != nil {
+		t.Fatal(err)
+	}
+	app.year, app.month = 2026, 12
+	app.loadDays()
+	var found *DayView
+	for _, d := range app.days {
+		if d.Date == date {
+			found = d
+			break
+		}
+	}
+	if found == nil {
+		t.Fatal("未找到目标日期格子")
+	}
+	if len(found.Important) != 1 || found.Important[0].Title != "结婚纪念日" {
+		t.Fatalf("重要日子过滤错误：%+v", found.Important)
+	}
+}
+
+// TestEditorReadsImportant 验证编辑器打开时能读出重要标记。
+// 不调用 saveEditor：其内部 showToast 依赖 GUI 主循环，测试环境会阻塞。
+func TestEditorReadsImportant(t *testing.T) {
+	app := newTestApp(t)
+	date := "2026-12-25"
+	if _, err := app.db.CreateEvent(&model.Event{Title: "纪念日", Date: date, Important: true}); err != nil {
+		t.Fatal(err)
+	}
+	app.openEditor(date)
+	if len(app.editorLines) == 0 || !app.editorLines[0].Important {
+		t.Fatal("编辑器未读出重要标记")
 	}
 }

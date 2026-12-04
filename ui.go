@@ -131,10 +131,17 @@ func (a *App) loadDays() {
 			}
 			return events[i].StartTime < events[j].StartTime
 		})
+		// 重要日子单独收集，供农历后面标记。
+		var important []*model.Event
+		for _, ev := range events {
+			if ev.Important {
+				important = append(important, ev)
+			}
+		}
 		days = append(days, &DayView{
 			Date: d.SolarDate, DayNum: tm.Day(), IsToday: d.IsToday,
 			IsCurrent: d.IsCurrent, LunarText: lunarText,
-			SolarTerm: d.SolarTerm, BgColor: d.BgColor, Events: events,
+			SolarTerm: d.SolarTerm, BgColor: d.BgColor, Events: events, Important: important,
 		})
 	}
 	a.days = days

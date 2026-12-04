@@ -9,16 +9,20 @@ import (
 	"github.com/google/uuid"
 )
 
-const eventColumns = `id, title, description, date, start_time, end_time, color, completed, created_at, updated_at`
+const eventColumns = `id, title, description, date, start_time, end_time, color, completed, important, created_at, updated_at`
+
+// insertEventSQL 与 eventColumns 一一对应（11 列）。
+const insertEventSQL = `INSERT INTO events (` + eventColumns + `) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 func scanEvent(rows *sql.Rows) (*model.Event, error) {
 	e := &model.Event{}
-	var completed int
+	var completed, important int
 	if err := rows.Scan(&e.ID, &e.Title, &e.Description, &e.Date,
-		&e.StartTime, &e.EndTime, &e.Color, &completed, &e.CreatedAt, &e.UpdatedAt); err != nil {
+		&e.StartTime, &e.EndTime, &e.Color, &completed, &important, &e.CreatedAt, &e.UpdatedAt); err != nil {
 		return nil, err
 	}
 	e.Completed = completed == 1
+	e.Important = important == 1
 	return e, nil
 }
 
@@ -70,10 +74,9 @@ func (d *DB) CreateEvent(event *model.Event) (*model.Event, error) {
 	event.CreatedAt = now
 	event.UpdatedAt = now
 
-	_, err := d.conn.Exec(
-		`INSERT INTO events (`+eventColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, err := d.conn.Exec(insertEventSQL,
 		event.ID, event.Title, event.Description, event.Date,
-		event.StartTime, event.EndTime, event.Color, boolToInt(event.Completed),
+		event.StartTime, event.EndTime, event.Color, boolToInt(event.Completed), boolToInt(event.Important),
 		event.CreatedAt, event.UpdatedAt)
 	if err != nil {
 		return nil, err
@@ -85,9 +88,9 @@ func (d *DB) UpdateEvent(event *model.Event) error {
 	event.UpdatedAt = time.Now().Format(time.RFC3339)
 	_, err := d.conn.Exec(
 		`UPDATE events SET title=?, description=?, date=?, start_time=?, end_time=?,
-			color=?, completed=?, updated_at=? WHERE id=?`,
+			color=?, completed=?, important=?, updated_at=? WHERE id=?`,
 		event.Title, event.Description, event.Date,
-		event.StartTime, event.EndTime, event.Color, boolToInt(event.Completed),
+		event.StartTime, event.EndTime, event.Color, boolToInt(event.Completed), boolToInt(event.Important),
 		event.UpdatedAt, event.ID)
 	return err
 }
@@ -127,10 +130,9 @@ func (d *DB) BatchSaveEvents(date string, events []*model.Event) error {
 		}
 		e.UpdatedAt = now
 
-		if _, err := tx.Exec(
-			`INSERT INTO events (`+eventColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		if _, err := tx.Exec(insertEventSQL,
 			e.ID, e.Title, e.Description, e.Date,
-			e.StartTime, e.EndTime, e.Color, boolToInt(e.Completed),
+			e.StartTime, e.EndTime, e.Color, boolToInt(e.Completed), boolToInt(e.Important),
 			e.CreatedAt, e.UpdatedAt); err != nil {
 			return err
 		}

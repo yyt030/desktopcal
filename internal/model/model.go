@@ -18,6 +18,7 @@ type Event struct {
 	EndTime     string `json:"endTime"`
 	Color       string `json:"color"`
 	Completed   bool   `json:"completed"`
+	Important   bool   `json:"important"` // 重要日子：Excel 导入的自定义重要日期，农历后单独标记
 	CreatedAt   string `json:"createdAt"`
 	UpdatedAt   string `json:"updatedAt"`
 }
@@ -57,6 +58,7 @@ type Settings struct {
 	FirstDayOfWeek     int    `json:"firstDayOfWeek"`
 	ShowLunar          bool   `json:"showLunar"`
 	ShowSolarTerm      bool   `json:"showSolarTerm"`
+	ShowImportant      bool   `json:"showImportant"` // 是否在农历后显示重要日子标记
 	LayoutMode         string `json:"layoutMode"`
 	Hotkey             string `json:"hotkey"`
 	CloseToTray        bool   `json:"closeToTray"`
@@ -82,6 +84,7 @@ func DefaultSettings() *Settings {
 		FirstDayOfWeek:     1,
 		ShowLunar:          true,
 		ShowSolarTerm:      true,
+		ShowImportant:      true,
 		LayoutMode:         LayoutLoose,
 		Hotkey:             DefaultHotkey(),
 		CloseToTray:        true,

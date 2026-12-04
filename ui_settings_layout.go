@@ -39,6 +39,9 @@ func (a *App) renderLayoutSettings(c *ui.Context, t ThemeColors) {
 		ui.Checkbox(c, &d.ShowLunar, "显示农历")
 		ui.Checkbox(c, &d.ShowSolarTerm, "显示节气")
 	})
+	ui.Row(c).Gap(16).Children(func() {
+		ui.Checkbox(c, &d.ShowImportant, "农历后标记重要日子")
+	})
 }
 
 // renderAppearanceSettings 外观设置：主题、透明度、字号、字体。

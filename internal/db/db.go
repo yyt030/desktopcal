@@ -70,6 +70,7 @@ func (d *DB) migrate() error {
 			end_time TEXT DEFAULT '',
 			color TEXT DEFAULT '#4A90D9',
 			completed INTEGER DEFAULT 0,
+			important INTEGER DEFAULT 0,
 			created_at TEXT NOT NULL,
 			updated_at TEXT NOT NULL
 		);
@@ -98,6 +99,17 @@ func (d *DB) migrate() error {
 	if !exists {
 		if _, err := d.conn.Exec(`ALTER TABLE events ADD COLUMN completed INTEGER DEFAULT 0`); err != nil {
 			return fmt.Errorf("补充 completed 列失败: %w", err)
+		}
+	}
+
+	// 兼容旧库：important 列在重要日子功能中新增。
+	exists, err = d.columnExists("events", "important")
+	if err != nil {
+		return fmt.Errorf("检查表结构失败: %w", err)
+	}
+	if !exists {
+		if _, err := d.conn.Exec(`ALTER TABLE events ADD COLUMN important INTEGER DEFAULT 0`); err != nil {
+			return fmt.Errorf("补充 important 列失败: %w", err)
 		}
 	}
 	return nil

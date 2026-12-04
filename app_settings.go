@@ -30,6 +30,7 @@ var settingsSpec = []settingCodec{
 	boolSetting("always_top", func(s *model.Settings) *bool { return &s.AlwaysTop }),
 	boolSetting("show_lunar", func(s *model.Settings) *bool { return &s.ShowLunar }),
 	boolSetting("show_solar_term", func(s *model.Settings) *bool { return &s.ShowSolarTerm }),
+	boolSetting("show_important", func(s *model.Settings) *bool { return &s.ShowImportant }),
 	boolSetting("close_to_tray", func(s *model.Settings) *bool { return &s.CloseToTray }),
 	boolSetting("auto_start", func(s *model.Settings) *bool { return &s.AutoStart }),
 	intSetting("editor_width", func(s *model.Settings) *int { return &s.EditorWidth }),
