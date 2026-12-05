@@ -76,3 +76,40 @@ func TestParseTextEventsBOMAndCRCRLF(t *testing.T) {
 		t.Fatalf("第二条解析错误：%+v", got[1])
 	}
 }
+
+// TestImportJSONBackupStrict 验证 JSON 备份严格解析：合法备份成功，文本/无效 JSON 报错。
+func TestImportJSONBackupStrict(t *testing.T) {
+	app := newTestApp(t)
+	backup := `{"events":[{"id":"a","title":"重要","date":"2026-01-01","important":true}],"backgrounds":{},"exportedAt":"2026-01-01T00:00:00Z"}`
+	if err := app.ImportJSONBackup(backup); err != nil {
+		t.Fatalf("合法 JSON 备份应导入成功：%v", err)
+	}
+	all, err := app.db.GetAllEvents()
+	if err != nil || len(all) != 1 || !all[0].Important {
+		t.Fatalf("JSON 备份导入结果错误：%v %+v", err, all)
+	}
+	// 桌面日历文本不应被当作 JSON 备份导入
+	if err := app.ImportJSONBackup(sampleText); err == nil {
+		t.Fatal("文本格式传给 JSON 入口应报错")
+	}
+	// 无关 JSON（无 events/backgrounds）应报错
+	if err := app.ImportJSONBackup(`{"foo":"bar"}`); err == nil {
+		t.Fatal("无 events/backgrounds 的 JSON 应报错")
+	}
+}
+
+// TestImportCalendarTextStrict 验证文本严格解析：合法文本成功，JSON 备份报错。
+func TestImportCalendarTextStrict(t *testing.T) {
+	app := newTestApp(t)
+	if err := app.ImportCalendarText(sampleText); err != nil {
+		t.Fatalf("合法文本应导入成功：%v", err)
+	}
+	all, err := app.db.GetAllEvents()
+	if err != nil || len(all) != 6 {
+		t.Fatalf("文本导入条数错误：%v %d", err, len(all))
+	}
+	// JSON 备份不应被当作文本导入
+	if err := app.ImportCalendarText(`{"events":[]}`); err == nil {
+		t.Fatal("JSON 格式传给文本入口应报错")
+	}
+}

@@ -91,17 +91,36 @@ func (a *App) importTextData(text string) error {
 	return a.mergeImportedEvents(events)
 }
 
-// ImportData 自动识别导入格式：JSON 备份整体覆盖，桌面日历官方文本按日期覆盖。
+// ImportJSONBackup 严格按 JSON 备份格式导入：整体覆盖事件与背景。
+// 内容不是合法 JSON 或缺少 events 字段时直接报错，不回退成文本解析。
+func (a *App) ImportJSONBackup(content string) error {
+	var data exportData
+	if err := json.Unmarshal([]byte(content), &data); err != nil {
+		return fmt.Errorf("不是有效的 JSON 备份文件：%w", err)
+	}
+	if data.Events == nil && data.Backgrounds == nil {
+		return fmt.Errorf("JSON 中未找到 events 或 backgrounds 字段，可能不是桌面日历的备份文件")
+	}
+	if err := a.db.ImportEvents(data.Events); err != nil {
+		return fmt.Errorf("导入事件失败: %w", err)
+	}
+	if err := a.db.ImportBackgrounds(data.Backgrounds); err != nil {
+		return fmt.Errorf("导入背景失败: %w", err)
+	}
+	return nil
+}
+
+// ImportCalendarText 严格按桌面日历官方文本格式导入：按日期覆盖，保留完成状态。
+func (a *App) ImportCalendarText(content string) error {
+	return a.importTextData(content)
+}
+
+// ImportData 自动识别导入格式（兼容旧调用）：先试 JSON，失败再按文本。
+// 新的 UI 导入入口已按扩展名分别调用 ImportJSONBackup / ImportCalendarText。
 func (a *App) ImportData(content string) error {
 	var data exportData
-	if err := json.Unmarshal([]byte(content), &data); err == nil {
-		if err := a.db.ImportEvents(data.Events); err != nil {
-			return fmt.Errorf("导入事件失败: %w", err)
-		}
-		if err := a.db.ImportBackgrounds(data.Backgrounds); err != nil {
-			return fmt.Errorf("导入背景失败: %w", err)
-		}
-		return nil
+	if err := json.Unmarshal([]byte(content), &data); err == nil && (data.Events != nil || data.Backgrounds != nil) {
+		return a.ImportJSONBackup(content)
 	}
-	return a.importTextData(content)
+	return a.ImportCalendarText(content)
 }

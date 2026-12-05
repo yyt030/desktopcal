@@ -11,14 +11,15 @@ import (
 )
 
 // onImport 通过原生文件对话框选择文件并导入。
-// 支持 JSON 备份、桌面日历文本、Excel（.xlsx/.xlsm）重要日期。
+// 三种格式在对话框中分列，避免选错；选定后按扩展名严格解析，内容不符直接报错。
 func (a *App) onImport() {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Title: "选择要导入的文件",
-		Filters: []mygo.FileFilter{{
-			Name:       "日历数据",
-			Extensions: []string{"json", "txt", "xlsx", "xlsm"},
-		}},
+		Filters: []mygo.FileFilter{
+			{Name: "Excel 重要日期（.xlsx/.xlsm）", Extensions: []string{"xlsx", "xlsm"}},
+			{Name: "JSON 数据备份（.json）", Extensions: []string{"json"}},
+			{Name: "桌面日历文本（.txt）", Extensions: []string{"txt"}},
+		},
 	})
 	if err != nil {
 		a.showToast("打开文件失败：" + err.Error())
@@ -33,10 +34,12 @@ func (a *App) onImport() {
 		switch ext {
 		case ".xlsx", ".xlsm":
 			a.importExcelFile(path)
-		case ".json", ".txt":
-			a.importTextFile(path)
+		case ".json":
+			a.importJSONFile(path)
+		case ".txt":
+			a.importCalendarTextFile(path)
 		default:
-			a.showToast("不支持的文件格式：" + ext)
+			a.showToast("不支持的文件格式：" + ext + "（仅支持 xlsx/xlsm、json、txt）")
 		}
 	}()
 }
@@ -66,20 +69,38 @@ func (a *App) importExcelFile(path string) {
 	a.showToast(fmt.Sprintf("成功导入 %d 条重要日期", count))
 }
 
-// importTextFile 读取文本/JSON 文件并导入。
-func (a *App) importTextFile(path string) {
+// importJSONFile 读取 JSON 备份并严格按备份格式导入。
+func (a *App) importJSONFile(path string) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		a.showToast("读取文件失败：" + err.Error())
 		return
 	}
-	if err := a.ImportData(string(raw)); err != nil {
-		a.showToast("导入失败：" + err.Error())
+	if err := a.ImportJSONBackup(string(raw)); err != nil {
+		a.showToast("JSON 备份导入失败：" + err.Error())
 		return
 	}
 	mygo.RunOnMain(func() {
 		a.loadDays()
 		a.markDirty()
 	})
-	a.showToast("数据导入成功")
+	a.showToast("JSON 备份导入成功")
+}
+
+// importCalendarTextFile 读取桌面日历文本并严格按文本格式导入。
+func (a *App) importCalendarTextFile(path string) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		a.showToast("读取文件失败：" + err.Error())
+		return
+	}
+	if err := a.ImportCalendarText(string(raw)); err != nil {
+		a.showToast("文本导入失败：" + err.Error())
+		return
+	}
+	mygo.RunOnMain(func() {
+		a.loadDays()
+		a.markDirty()
+	})
+	a.showToast("桌面日历文本导入成功")
 }
