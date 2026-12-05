@@ -19,13 +19,6 @@ func (a *App) view(c *ui.Context) {
 	t := getTheme(a.settings.Theme)
 	c.SetTheme(c.Theme().WithAccent(t.Accent))
 
-	// 就地编辑的失焦提交延迟到此处执行：此时当前帧已构建完毕，
-	// 不在 renderCalendar 的 a.days 遍历中，可安全 loadDays。
-	if a.inlineCommitPending {
-		a.inlineCommitPending = false
-		a.commitActiveEdit()
-	}
-
 	ui.Column(c).Fill().Background(t.Background).Children(func() {
 		a.renderTitleBar(c, t)
 		ui.Box(c).Fill().Children(func() {

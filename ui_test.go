@@ -126,16 +126,20 @@ func TestImportantDayFiltering(t *testing.T) {
 	}
 }
 
-// TestEditorReadsImportant 验证编辑器打开时能读出重要标记。
-// 不调用 saveEditor：其内部 showToast 依赖 GUI 主循环，测试环境会阻塞。
-func TestEditorReadsImportant(t *testing.T) {
+// TestEditorKeepsImportantOutOfBuffer 验证大编辑框不含重要日子，
+// 重要日子由农历后标签单独管理，避免误改。
+func TestEditorKeepsImportantOutOfBuffer(t *testing.T) {
 	app := newTestApp(t)
 	date := "2026-12-25"
-	if _, err := app.db.CreateEvent(&model.Event{Title: "纪念日", Date: date, Important: true}); err != nil {
-		t.Fatal(err)
-	}
+	_, _ = app.db.CreateEvent(&model.Event{Title: "普通任务", Date: date, Color: eventDefaultColor})
+	_, _ = app.db.CreateEvent(&model.Event{Title: "纪念日", Date: date, Color: "#E74C3C", Important: true})
+
 	app.openEditor(date)
-	if len(app.editorLines) == 0 || !app.editorLines[0].Important {
-		t.Fatal("编辑器未读出重要标记")
+	if app.inlineEditDate != date || !app.editorOpen {
+		t.Fatal("编辑框未打开")
+	}
+	want := "普通任务\n"
+	if app.inlineEditText != want {
+		t.Fatalf("编辑框不应含重要日子：got %q want %q", app.inlineEditText, want)
 	}
 }

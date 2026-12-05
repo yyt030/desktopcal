@@ -6,32 +6,13 @@ import (
 	"desktopcal/internal/model"
 )
 
-// 仿官网 DesktopCal 的就地编辑：双击日期格子直接在格子里打字，每行一条任务；
-// 点击格子外（输入框失焦）自动保存，Esc 放弃。双击任务行切换完成态（划掉变灰）。
+// 仿官网 DesktopCal 的任务编辑：双击日期格子弹出大编辑框，单个纯文本框每行一条任务；
+// 保存写入、Esc 放弃。重要日子在农历后单独标记，不进入本编辑器。
+// 任务的完成态在日历格子上单击行首圆圈切换（划掉变灰）。
 
-// beginInlineEdit 进入指定日期的就地编辑，把该日期的普通任务逐行填入缓冲区。
-// 重要日子由 Excel 导入、在农历后单独标记，不进入本编辑器，保持原样。
+// beginInlineEdit 测试辅助：与 openEditor 一样进入编辑态并填充缓冲。
 func (a *App) beginInlineEdit(date string) {
-	// 若正在编辑别的日期，先提交，避免丢失上一条的输入。
-	a.commitActiveEdit()
-
-	events, err := a.db.GetEventsByDate(date)
-	if err != nil {
-		events = nil
-	}
-	lines := make([]string, 0, len(events)+1)
-	for _, ev := range events {
-		if ev.Important {
-			continue
-		}
-		lines = append(lines, ev.Title)
-	}
-	// 末尾留一个空行，光标可直接落在此处新增任务。
-	lines = append(lines, "")
-	a.inlineEditDate = date
-	a.inlineEditText = strings.Join(lines, "\n")
-	a.inlineEditFocusSeen = false
-	a.markDirty()
+	a.openEditor(date)
 }
 
 // commitActiveEdit 若当前有正在编辑的日期，则解析缓冲文本并覆盖写入该日期的普通任务。
@@ -85,7 +66,6 @@ func (a *App) commitActiveEdit() {
 	_ = a.BatchSaveEvents(date, newEvents)
 	a.inlineEditDate = ""
 	a.inlineEditText = ""
-	a.inlineEditFocusSeen = false
 	a.loadDays()
 	a.markDirty()
 }
@@ -97,7 +77,6 @@ func (a *App) cancelInlineEdit() {
 	}
 	a.inlineEditDate = ""
 	a.inlineEditText = ""
-	a.inlineEditFocusSeen = false
 	a.markDirty()
 }
 

@@ -26,18 +26,13 @@ type App struct {
 	days          []*DayView    // 当前月的日期格子视图
 	screen        string        // 当前界面：calendar / settings
 	settingsPage  int           // 设置面板当前页
-	exportRange   int           // 导出范围：0=当月 1=半年
-	editingDate   string        // 正在编辑的日期
-	selectedDate  string        // 当前选中的日期
-	editorOpen    bool          // 事件编辑器是否打开
-	editorLines   []*editorLine // 事件编辑器行
-	editorBgColor string        // 编辑器当前背景色
-	editorDirty   bool
-	// 就地编辑（仿官网：双击格子直接在格子里打字，失焦自动保存）
-	inlineEditDate      string // 正在就地编辑的日期，空表示未编辑
-	inlineEditText      string // 就地编辑的文本缓冲（每行一条任务）
-	inlineEditFocusSeen bool   // 是否已经历过聚焦，用于识别失焦边沿
-	inlineCommitPending bool   // 失焦后待提交（延迟到帧外执行，避免构建期改数据）
+	exportRange   int      // 导出范围：0=当月 1=半年
+	selectedDate  string   // 当前选中的日期
+	editorOpen    bool     // 大编辑框是否打开
+	editorBgColor string   // 编辑器当前背景色
+	// 任务编辑（仿官网：双击格子弹出大编辑框，纯文本每行一条任务）
+	inlineEditDate string // 正在编辑的日期，空表示未编辑
+	inlineEditText string // 编辑框文本缓冲（每行一条任务）
 	toast         string
 	pendingUnmarkDate string // 待确认取消重要标记的日期（点击 ✦ 标签触发）
 	trayQuitting  bool // 区分用户主动退出与关闭到托盘

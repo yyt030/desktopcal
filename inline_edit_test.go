@@ -118,13 +118,13 @@ func TestInlineEditCancel(t *testing.T) {
 	}
 }
 
-// TestInlineEditUITypeAndBlur 端到端：双击进入编辑→TextArea 打字→失焦自动保存到库。
-func TestInlineEditUITypeAndBlur(t *testing.T) {
+// TestInlineEditUISave 端到端：双击进入编辑→大文本框打字→点“保存”写入库。
+func TestInlineEditUISave(t *testing.T) {
 	app := newTestApp(t)
 	date := "2026-12-05"
 	_, _ = app.db.CreateEvent(&model.Event{Title: "晨会", Date: date, Color: eventDefaultColor})
 
-	app.beginInlineEdit(date)
+	app.openEditor(date)
 	tt := ui.NewTester(app.view, 1100, 750)
 	tt.Frame()
 	// TextArea 应已自动聚焦；追加一条任务。
@@ -133,16 +133,15 @@ func TestInlineEditUITypeAndBlur(t *testing.T) {
 	if app.inlineEditText != "晨会\n取快递" {
 		t.Fatalf("打字未进入缓冲：%q", app.inlineEditText)
 	}
-	// 点击标题栏“今天”按钮使输入框失焦；随后再给一帧执行延迟提交。
-	if err := tt.Click("今天"); err != nil {
+	// 点“保存”按钮。
+	if err := tt.Click("保存"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Frame()
 	tt.Frame()
 
 	events, _ := app.db.GetEventsByDate(date)
 	if len(events) != 2 {
-		t.Fatalf("失焦应自动保存为 2 条任务，得到 %d：%+v", len(events), events)
+		t.Fatalf("保存后应为 2 条任务，得到 %d：%+v", len(events), events)
 	}
 	found := false
 	for _, ev := range events {
@@ -152,6 +151,33 @@ func TestInlineEditUITypeAndBlur(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("新增任务未持久化：%+v", events)
+	}
+	if app.editorOpen {
+		t.Error("保存后编辑框应关闭")
+	}
+}
+
+// TestInlineEditUICancel 端到端：编辑中点“取消”不写库。
+func TestInlineEditUICancel(t *testing.T) {
+	app := newTestApp(t)
+	date := "2026-12-05"
+	_, _ = app.db.CreateEvent(&model.Event{Title: "晨会", Date: date, Color: eventDefaultColor})
+
+	app.openEditor(date)
+	tt := ui.NewTester(app.view, 1100, 750)
+	tt.Frame()
+	tt.Type("改坏的标题")
+	tt.Frame()
+	if err := tt.Click("取消"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	events, _ := app.db.GetEventsByDate(date)
+	if len(events) != 1 || events[0].Title != "晨会" {
+		t.Fatalf("取消不应改数据：%+v", events)
+	}
+	if app.editorOpen {
+		t.Error("取消后编辑框应关闭")
 	}
 }
 

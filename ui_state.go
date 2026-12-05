@@ -55,13 +55,6 @@ type DayView struct {
 	Important []*model.Event // 重要日子：在农历后单独标记
 }
 
-// editorLine 是事件编辑器中的一行。
-type editorLine struct {
-	Text      string
-	Completed bool
-	Important bool
-}
-
 // GetDefaultHotkey 返回平台默认快捷键。
 func GetDefaultHotkey() string { return model.DefaultHotkey() }
 

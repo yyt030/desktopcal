@@ -13,26 +13,6 @@ func boolMark(completed bool) string {
 	return "○"
 }
 
-// importantMark 返回重要日子星标：实心表示重要，空心表示普通。
-func importantMark(important bool) string {
-	if important {
-		return "★"
-	}
-	return "☆"
-}
-
-func insertLine(lines []*editorLine, at int) []*editorLine {
-	if at > len(lines) {
-		at = len(lines)
-	}
-	nl := &editorLine{}
-	out := make([]*editorLine, 0, len(lines)+1)
-	out = append(out, lines[:at]...)
-	out = append(out, nl)
-	out = append(out, lines[at:]...)
-	return out
-}
-
 func (a *App) findDay(date string) *DayView {
 	for _, d := range a.days {
 		if d.Date == date {
