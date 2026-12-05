@@ -124,18 +124,20 @@ func (a *App) loadDays() {
 		if a.settings.ShowSolarTerm && d.SolarTerm != "" {
 			lunarText = d.SolarTerm
 		}
-		events := append([]*model.Event(nil), d.Events...)
-		sort.SliceStable(events, func(i, j int) bool {
-			if events[i].Completed != events[j].Completed {
-				return !events[i].Completed
+		allEvents := append([]*model.Event(nil), d.Events...)
+		sort.SliceStable(allEvents, func(i, j int) bool {
+			if allEvents[i].Completed != allEvents[j].Completed {
+				return !allEvents[i].Completed
 			}
-			return events[i].StartTime < events[j].StartTime
+			return allEvents[i].StartTime < allEvents[j].StartTime
 		})
-		// 重要日子单独收集，供农历后面标记。
-		var important []*model.Event
-		for _, ev := range events {
+		// 重要日子只在农历后单独标记，不再进入下方事件列表，避免重复显示。
+		var events, important []*model.Event
+		for _, ev := range allEvents {
 			if ev.Important {
 				important = append(important, ev)
+			} else {
+				events = append(events, ev)
 			}
 		}
 		days = append(days, &DayView{
