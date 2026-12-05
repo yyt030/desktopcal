@@ -91,11 +91,15 @@ func TestEditorView(t *testing.T) {
 		t.Fatal("编辑器未打开")
 	}
 	tt.Frame()
-	if !tt.HasText("编辑 2026-12-25") {
-		t.Error("编辑器未显示日期标题")
-	}
 	if !tt.HasText("保存") {
 		t.Error("编辑器缺少保存按钮")
+	}
+	if !tt.HasText("取消") {
+		t.Error("编辑器缺少取消按钮")
+	}
+	// 纯编辑框：不应再有标题、提示文字、背景色等多余层次。
+	if tt.HasText("背景色") || tt.HasText("每行一条任务") {
+		t.Error("编辑器应只保留纯文本框与保存/取消")
 	}
 }
 

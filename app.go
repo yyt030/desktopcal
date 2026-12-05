@@ -29,7 +29,6 @@ type App struct {
 	exportRange   int      // 导出范围：0=当月 1=半年
 	selectedDate  string   // 当前选中的日期
 	editorOpen    bool     // 大编辑框是否打开
-	editorBgColor string   // 编辑器当前背景色
 	// 任务编辑（仿官网：双击格子弹出大编辑框，纯文本每行一条任务）
 	inlineEditDate string // 正在编辑的日期，空表示未编辑
 	inlineEditText string // 编辑框文本缓冲（每行一条任务）

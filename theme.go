@@ -113,15 +113,5 @@ func (t ThemeColors) mygoTheme(name string) *ui.Theme {
 	return base.WithAccent(t.Accent)
 }
 
-// 预设背景色。
-var presetBackgrounds = []struct {
-	Name  string
-	Color string
-}{
-	{"红", "#E74C3C"},
-	{"蓝", "#3498DB"},
-	{"绿", "#2ECC71"},
-}
-
 // eventDefaultColor 新事件默认颜色。
 const eventDefaultColor = "#4A90D9"
