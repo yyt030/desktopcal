@@ -17,7 +17,9 @@ func (a *App) view(c *ui.Context) {
 		a.uiCtx = c
 	}
 	t := getTheme(a.settings.Theme)
-	c.SetTheme(c.Theme().WithAccent(t.Accent))
+	// 设置完整主题，让按钮、输入框、模态框等内置控件统一跟随当前配色，
+	// 避免系统默认浅色主题造成的白色控件与风格割裂。
+	c.SetTheme(t.mygoTheme(a.settings.Theme))
 
 	ui.Column(c).Fill().Background(t.Background).Children(func() {
 		a.renderTitleBar(c, t)

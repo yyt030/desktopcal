@@ -89,6 +89,30 @@ func getTheme(name string) ThemeColors {
 	}
 }
 
+// mygoTheme 把本应用的配色映射为 MyGo 完整主题，使内置控件（按钮、输入框、
+// 模态框面板等）统一跟随当前主题，避免出现系统默认的白色控件与白色粗边框。
+// name 用于区分浅色/深色底：light 用浅色基主题，其余用深色基主题。
+func (t ThemeColors) mygoTheme(name string) *ui.Theme {
+	base := ui.DarkTheme()
+	if name == "light" {
+		base = ui.LightTheme()
+	}
+	base.Dark = name != "light"
+	base.Background = t.Background
+	base.Surface = t.Surface
+	base.SurfaceHover = t.SurfaceHover
+	base.SurfacePressed = t.SurfaceHover
+	base.Border = t.Border
+	base.Text = t.Text
+	base.TextMuted = t.TextMuted
+	base.Inverse = t.Inverse
+	base.InverseText = t.InverseText
+	base.Radius = 6
+	// 焦点环贴合控件边缘，不额外占用布局空间。
+	base.FocusRingOffset = 0
+	return base.WithAccent(t.Accent)
+}
+
 // 预设背景色。
 var presetBackgrounds = []struct {
 	Name  string
