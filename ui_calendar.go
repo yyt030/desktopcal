@@ -67,7 +67,23 @@ func (a *App) renderDayCell(c *ui.Context, t ThemeColors, day *DayView) {
 			// 重要日子：紧跟农历后用彩色小标签标记。
 			a.renderImportantTag(c, t, day)
 		})
-		// 事件列表（最多显示若干条）
+		// 就地编辑态：直接渲染多行输入框，每行一条任务。
+		if a.inlineEditDate == day.Date {
+			input := ui.TextArea(c, &a.inlineEditText).AutoFocus().Grow(1).FontSize(11)
+			if input.Focused() {
+				a.inlineEditFocusSeen = true
+			}
+			// Esc 放弃编辑。
+			if input.Shortcut(0, ui.KeyEscape) {
+				a.cancelInlineEdit()
+			} else if a.inlineEditFocusSeen && !input.Focused() {
+				// 失焦：自动保存。提交内部会 loadDays，不能在构建期直接改数据，
+				// 这里只做标记，具体提交延迟到下一帧由 flushInlineCommit 执行。
+				a.inlineCommitPending = true
+			}
+			return
+		}
+		// 普通态：事件列表（最多显示若干条），双击任务行切换完成态。
 		maxShow := 4
 		for i, ev := range day.Events {
 			if i >= maxShow {
@@ -77,23 +93,32 @@ func (a *App) renderDayCell(c *ui.Context, t ThemeColors, day *DayView) {
 			a.renderEventLine(c, t, ev)
 		}
 	})
-	// 双击打开编辑器；单击选中（记录日期）。
+	// 双击格子空白进入就地编辑；单击选中（记录日期）。
+	if a.inlineEditDate == day.Date {
+		return // 编辑态下不响应格子双击/单击，避免打断输入
+	}
 	if cell.DoubleClicked() {
-		a.openEditor(day.Date)
+		a.beginInlineEdit(day.Date)
 	} else if cell.Clicked() {
 		a.selectedDate = day.Date
+		// 点击其它格子导致编辑框失焦时，由上面的失焦分支处理；这里兜底提交。
+		if a.inlineEditDate != "" && a.inlineEditDate != day.Date {
+			a.inlineCommitPending = true
+		}
 	}
 }
 
-// renderEventLine 渲染一条事件（完成态删除线 + 颜色点）。
+// renderEventLine 渲染一条事件。
+// 单击行首圆圈切换完成态（官网“结束”功能，立即生效无需保存）；
+// 双击任务文字则由格子处理，进入就地编辑改文字。
 func (a *App) renderEventLine(c *ui.Context, t ThemeColors, ev *model.Event) {
 	line := ui.Row(c).Gap(4).AlignItems(ui.Center)
 	line.Children(func() {
-		dotColor := t.Accent
-		if ev.Color != "" {
-			dotColor = ui.Hex(ev.Color)
+		// 完成状态圆圈：○ 未完成 / ✓ 已完成，单击即切换。
+		if ui.Button(c, boolMark(ev.Completed)).Clicked() {
+			a.toggleTaskDone(ev)
+			return
 		}
-		ui.Box(c).Size(6, 6).Radius(3).Background(dotColor)
 		txt := ui.Text(c, ev.Title).FontSize(11).TextColor(t.Text)
 		if ev.Completed {
 			txt.Strikethrough().TextColor(t.TextMuted)
