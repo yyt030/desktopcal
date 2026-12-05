@@ -74,17 +74,14 @@ func parseRow(row []string, cols columnMap) (*model.Event, bool) {
 	if title == "" {
 		return nil, false
 	}
-	color := cellAt(row, cols.color)
-	if !isHexColor(color) {
-		color = DefaultImportantColor
-	}
+	// 重要日子是纯警示标记：颜色支持中文名（红/黑…）或 #RRGGBB，
+	// 不需要备注与完成状态，二者一律留空。
+	color := parseColor(cellAt(row, cols.color))
 	return &model.Event{
-		Title:       title,
-		Description: cellAt(row, cols.description),
-		Date:        date,
-		Color:       color,
-		Completed:   isCompleted(cellAt(row, cols.completed)),
-		Important:   true, // Excel 导入的自定义日期一律视为重要日子
+		Title:     title,
+		Date:      date,
+		Color:     color,
+		Important: true, // Excel 导入的自定义日期一律视为重要日子
 	}, true
 }
 
@@ -102,11 +99,4 @@ func isHexColor(s string) bool {
 		}
 	}
 	return true
-}
-
-func isCompleted(s string) bool {
-	s = strings.ToLower(strings.TrimSpace(s))
-	return s == "1" || s == "true" || s == "yes" || s == "y" ||
-		s == "是" || s == "√" || s == "✓" ||
-		strings.Contains(s, "完成") || strings.Contains(s, "done")
 }

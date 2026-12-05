@@ -47,18 +47,56 @@ func TestParseExcelWithHeader(t *testing.T) {
 		t.Fatalf("期望 1 条纪念日，得到 %d", len(first))
 	}
 	e := first[0]
-	if e.Title != "结婚纪念日" || e.Description != "领证日子" || e.Color != "#FF0000" || !e.Completed {
+	if e.Title != "结婚纪念日" || e.Color != "#FF0000" {
 		t.Fatalf("表头映射错误：%+v", e)
 	}
 	if !e.Important {
 		t.Fatal("Excel 导入的事件应标记为重要日子")
 	}
+	// 重要日子是纯警示标记：无备注、无完成状态。
+	if e.Description != "" || e.Completed {
+		t.Fatalf("重要日子不应有备注/完成状态：%+v", e)
+	}
 	second := events["2026-12-25"]
-	if len(second) != 1 || second[0].Color != DefaultImportantColor || second[0].Completed {
-		t.Fatalf("默认颜色/完成态错误：%+v", second)
+	if len(second) != 1 || second[0].Color != DefaultImportantColor || second[0].Completed || second[0].Description != "" {
+		t.Fatalf("默认颜色/无状态错误：%+v", second)
 	}
 	if !second[0].Important {
 		t.Fatal("Excel 导入的事件应标记为重要日子")
+	}
+}
+
+func TestParseExcelColorNames(t *testing.T) {
+	data := newTestXlsx(t, [][]string{
+		{"日期", "名称", "颜色"},
+		{"2026-01-01", "红字", "红"},
+		{"2026-01-02", "黑字", "黑"},
+		{"2026-01-03", "蓝字", "蓝色"},
+		{"2026-01-04", "十六进制", "#123456"},
+		{"2026-01-05", "乱填", "不认识的颜色"},
+	})
+	events, err := ParseExcel(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"2026-01-01": "#E74C3C", // 红
+		"2026-01-02": "#2C3E50", // 黑
+		"2026-01-03": "#3498DB", // 蓝色
+		"2026-01-04": "#123456", // 原样保留
+		"2026-01-05": DefaultImportantColor, // 无法识别回退默认
+	}
+	for date, color := range want {
+		got := events[date]
+		if len(got) != 1 {
+			t.Fatalf("%s 期望 1 条，得到 %d", date, len(got))
+		}
+		if got[0].Color != color {
+			t.Errorf("%s 颜色期望 %s，得到 %s", date, color, got[0].Color)
+		}
+		if !got[0].Important || got[0].Completed || got[0].Description != "" {
+			t.Errorf("%s 应为无状态的重要日子：%+v", date, got[0])
+		}
 	}
 }
 
@@ -71,7 +109,7 @@ func TestParseExcelWithoutHeader(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := events["2026-10-01"]; len(got) != 1 || got[0].Description != "妈妈" {
+	if got := events["2026-10-01"]; len(got) != 1 || got[0].Title != "生日" {
 		t.Fatalf("默认列序解析错误：%+v", got)
 	}
 }

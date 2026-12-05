@@ -46,15 +46,18 @@ func (a *App) saveEditor() {
 		if title == "" {
 			continue
 		}
+		completed := line.Completed
 		color := eventDefaultColor
 		if line.Important {
+			// 重要日子是纯警示标记，无完成状态，固定用重要色。
+			completed = false
 			color = importer.DefaultImportantColor
 		}
 		events = append(events, &model.Event{
 			Title:     title,
 			Date:      date,
 			Color:     color,
-			Completed: line.Completed,
+			Completed: completed,
 			Important: line.Important,
 		})
 	}
@@ -87,13 +90,19 @@ func (a *App) renderEditor(c *ui.Context, t ThemeColors) {
 				idx := i
 				row := ui.Row(c).Gap(6).AlignItems(ui.Center)
 				row.Children(func() {
-					if ui.Button(c, boolMark(line.Completed)).Clicked() {
-						line.Completed = !line.Completed
-						a.editorDirty = true
+					// 重要日子是纯警示标记，无完成状态，不显示完成按钮。
+					if !line.Important {
+						if ui.Button(c, boolMark(line.Completed)).Clicked() {
+							line.Completed = !line.Completed
+							a.editorDirty = true
+						}
 					}
 					// 重要日子切换：星标。
 					if ui.Button(c, importantMark(line.Important)).Clicked() {
 						line.Important = !line.Important
+						if line.Important {
+							line.Completed = false
+						}
 						a.editorDirty = true
 					}
 					if ui.TextInput(c, &line.Text).Grow(1).Submitted() {
