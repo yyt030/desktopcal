@@ -35,6 +35,7 @@ func (a *App) view(c *ui.Context) {
 		a.renderEditor(c, t)
 	}
 	a.renderToast(c, t)
+	a.renderUnmarkConfirm(c, t)
 }
 
 // renderTitleBar 自绘标题栏：应用名/年月/导航/操作按钮/窗口控制。

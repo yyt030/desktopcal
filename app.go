@@ -34,6 +34,7 @@ type App struct {
 	editorBgColor string        // 编辑器当前背景色
 	editorDirty   bool
 	toast         string
+	pendingUnmarkDate string // 待确认取消重要标记的日期（点击 ✦ 标签触发）
 	trayQuitting  bool // 区分用户主动退出与关闭到托盘
 
 	// 运行时引用

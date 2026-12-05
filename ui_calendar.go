@@ -103,6 +103,7 @@ func (a *App) renderEventLine(c *ui.Context, t ThemeColors, ev *model.Event) {
 
 // renderImportantTag 在农历后面渲染重要日子的彩色小标签。
 // 只显示首条标题（避免格子溢出），多条时追加 +N；颜色取事件自身颜色。
+// 点击标签弹出二次确认，确认后取消该日期所有重要标记（改为普通事件）。
 func (a *App) renderImportantTag(c *ui.Context, t ThemeColors, day *DayView) {
 	if !a.settings.ShowImportant || len(day.Important) == 0 {
 		return
@@ -116,7 +117,58 @@ func (a *App) renderImportantTag(c *ui.Context, t ThemeColors, day *DayView) {
 	if len(day.Important) > 1 {
 		label += fmt.Sprintf(" +%d", len(day.Important)-1)
 	}
-	ui.Text(c, label).FontSize(10).TextColor(color).MaxWidth(96).ClipX()
+	if ui.Button(c, label).FontSize(10).TextColor(color).MaxWidth(96).ClipX().Clicked() {
+		a.pendingUnmarkDate = day.Date
+		a.markDirty()
+	}
+}
+
+// unmarkImportant 把指定日期的所有重要事件改为普通事件，用于「点击标签取消」流程。
+func (a *App) unmarkImportant(date string) error {
+	events, err := a.db.GetEventsByDate(date)
+	if err != nil {
+		return err
+	}
+	changed := false
+	for _, ev := range events {
+		if ev.Important {
+			ev.Important = false
+			ev.Completed = false
+			ev.Color = eventDefaultColor
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	return a.db.BatchSaveEvents(date, events)
+}
+
+// renderUnmarkConfirm 底部确认条：点击重要日子标签后，确认是否取消该日期的重要标记。
+func (a *App) renderUnmarkConfirm(c *ui.Context, t ThemeColors) {
+	if a.pendingUnmarkDate == "" {
+		return
+	}
+	ui.Box(c).Absolute().Bottom(24).Left(0).Right(0).Justify(ui.Center).Children(func() {
+		ui.Row(c).Gap(12).Padding(12, 18).Radius(8).Background(t.Surface).Border(1, t.Border).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "取消 "+a.pendingUnmarkDate+" 的重要标记？").FontSize(13).TextColor(t.Text)
+			if ui.Button(c, "取消").Clicked() {
+				a.pendingUnmarkDate = ""
+				a.markDirty()
+			}
+			if ui.PrimaryButton(c, "确认").Clicked() {
+				date := a.pendingUnmarkDate
+				if err := a.unmarkImportant(date); err != nil {
+					a.showToast("取消失败：" + err.Error())
+				} else {
+					a.showToast("已取消重要标记")
+					a.loadDays()
+				}
+				a.pendingUnmarkDate = ""
+				a.markDirty()
+			}
+		})
+	})
 }
 
 // renderToast 底部提示，3 秒后自动消失。
